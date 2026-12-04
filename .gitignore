@@ -1,0 +1,5 @@
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+data/historical_inputs.csv
+.streamlit/secrets.toml
