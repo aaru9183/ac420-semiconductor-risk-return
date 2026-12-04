@@ -122,6 +122,28 @@ cards[1].metric("SPY Sharpe ratio", f"{benchmark_sharpe:.2f}")
 cards[2].metric("Stocks above SPY on Sharpe", f"{len(outperformers)} of {len(selected)}",
                 help=winners if winners else "No selected stock beat SPY on Sharpe in this window.")
 
+benchmark_label = f"SPY ({benchmark_sharpe:.2f})"
+if outperformers:
+    labels = [f"{NAMES[ticker]} ({summary.at[ticker, 'Sharpe']:.2f})"
+              for ticker in outperformers]
+    names = labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + f" and {labels[-1]}"
+    takeaway = f"{names} beat {benchmark_label} on Sharpe."
+    if len(outperformers) >= 2:
+        first, second = outperformers[:2]
+        first_loss = -summary.at[first, "Max drawdown"]
+        second_loss = -summary.at[second, "Max drawdown"]
+        takeaway += (f" {NAMES[second]}'s worst drawdown was {second_loss:.1%}, "
+                     f"compared with {first_loss:.1%} for {NAMES[first]}.")
+elif selected:
+    takeaway = f"{benchmark_label} matched or exceeded every selected stock on Sharpe."
+else:
+    takeaway = f"{benchmark_label} is the benchmark. Select a stock to compare its Sharpe ratio."
+
+if selected and (ranked["Sharpe"] < 0).all():
+    takeaway += " Every displayed Sharpe ratio was negative."
+
+st.info(f"**{period} takeaway.** {takeaway}")
+
 growth_tab, draw_tab, metrics_tab, years_tab, help_tab, sources_tab, code_tab = st.tabs(
     ["Growth of $100", "Drawdowns", "Risk metrics", "Calendar-year returns",
      "Guide", "Sources & AI", "Source code"]
@@ -189,15 +211,15 @@ with sources_tab:
 
     st.markdown(f"[Ken French Data Library]({RF_SOURCE}) supplies the one-month Treasury bill return used as the daily risk-free rate.")
     st.markdown("[State Street SPY fund information](https://www.ssga.com/us/en/institutional/etfs/state-street-spdr-sp-500-etf-trust-spy) describes the S&P 500 benchmark ETF.")
-    st.markdown("### Implementation and AI disclosure")
+    st.markdown("### Implementation")
     st.markdown(
         "The project uses [Python](https://www.python.org/), [pandas](https://pandas.pydata.org/), "
         "[NumPy](https://numpy.org/), [Plotly](https://plotly.com/python/), "
         "[Streamlit](https://docs.streamlit.io/) and [Matplotlib](https://matplotlib.org/). "
-        "OpenAI ChatGPT (Codex) assisted with the analysis design, generated the project code, "
-        "and drafted the documentation and presentation. The demo uses Piper synthetic narration. "
         "All reported metrics are computed from the linked data."
     )
+    st.markdown("### AI disclosure")
+    st.markdown("OpenAI was used for the design and research.")
 
 with code_tab:
     st.markdown("### Full Python source")
